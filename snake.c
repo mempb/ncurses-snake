@@ -42,33 +42,59 @@ int main () {
     keypad(g.win, TRUE);
     g.snake = '#';
     resetGame(&g);
+    nodelay(g.win, TRUE);
 
     int oldY = g.curYPos;
     int oldX = g.curXPos;
 
+    // Random start direction
+    g.direction = rand() % (4 - 1 + 1) + 1; // 1 to 4
+
     while (1)
     {
+        // Update direction
+        int key = wgetch(g.win); 
+        if (key != ERR) 
+        {
+            switch (key) 
+            {
+                case KEY_UP:
+                    g.direction = 1;
+                    break;
+                case KEY_DOWN:
+                    g.direction = 2;
+                    break;
+                case KEY_LEFT:
+                    g.direction = 3;
+                    break;
+                case KEY_RIGHT:
+                    g.direction = 4;
+                    break;
+                case 'q':
+                    delwin(g.win);
+                    endwin();
+                    return 0;
+            }
+        }
+
         oldY = g.curYPos;
         oldX = g.curXPos;
 
-        switch (wgetch(g.win)) 
+        // Update position
+        switch (g.direction) 
         {
-            case KEY_UP:
+            case 1:
                 g.curYPos -= 1;
                 break;
-            case KEY_DOWN:
+            case 2:
                 g.curYPos += 1;
                 break;
-            case KEY_LEFT:
+            case 3:
                 g.curXPos -= 1;
                 break;
-            case KEY_RIGHT:
+            case 4:
                 g.curXPos += 1;
                 break;
-            case 'q':
-                delwin(g.win);
-                endwin();
-                return 0;
         }
 
         // Border collision
@@ -91,13 +117,14 @@ int main () {
         // Check if snake ate apple
         if ((g.curYPos == g.appleYPos) && (g.curXPos == g.appleXPos))
         {
-            // Inc. score, delete apple, and place new apple
+            // Inc. score and place new apple
             g.score += 1;
             mvprintw(0, 0, "Score: %04d\n", g.score);
             refresh();
             printApple(&g);
             
         }
+        napms(100);
     }
     endwin();
     return 0;
