@@ -124,7 +124,7 @@ int main () {
             printApple(&g);
             
         }
-        napms(100);
+        napms(60);
     }
     endwin();
     return 0;
