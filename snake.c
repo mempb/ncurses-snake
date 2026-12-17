@@ -1,13 +1,29 @@
 #include <ncurses.h>
+#include <string.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <time.h>
 
 #define H 27
 #define W 106
-
-// Playfield size
 #define START_Y_POS (H/2)
 #define START_X_POS (W/2)
 
+typedef struct {
+    WINDOW *win;
+    int score;
+    int curYPos;
+    int curXPos;
+    char snake;
+    int appleYPos;
+    int appleXPos;
+    int direction; // 1 = up, 2 = down, 3 = left, 4 = right
+} Game;
+
+void resetGame(Game *g);
+void printApple(Game *g);
 void welcomeScreen(void);
+bool deathScreen(Game *g);
 
 int main () {
     // Setup
@@ -16,71 +32,181 @@ int main () {
     noecho();
     curs_set(0);
 
+    // Terminal size
     int rows, cols;
-    getmaxyx(stdscr, rows, cols); // terminal size
+    getmaxyx(stdscr, rows, cols);
 
+    Game g;
     welcomeScreen();
+    g.win = newwin(H + 2, W + 2, 1, (cols - (W + 2)) / 2);
+    keypad(g.win, TRUE);
+    g.snake = '#';
+    resetGame(&g);
 
-    int score = 0;
-    mvprintw(0, 0, "Score: %d\n", score);
-    refresh();
-
-    WINDOW *win = newwin(H+2, W+2, 1, (cols - (W+2)) / 2);
-    box(win, 0, 0);
-
-    keypad(win, TRUE);
-
-    int curYPos = START_Y_POS;
-    int curXPos = START_X_POS;
-
-    char snake = '#';
-    mvwaddch(win, curYPos, curXPos, snake);
-    wrefresh(win);
+    int oldY = g.curYPos;
+    int oldX = g.curXPos;
 
     while (1)
     {
-        switch (wgetch(win)) 
+        oldY = g.curYPos;
+        oldX = g.curXPos;
+
+        switch (wgetch(g.win)) 
         {
             case KEY_UP:
-                curYPos -= 1;
+                g.curYPos -= 1;
                 break;
             case KEY_DOWN:
-                curYPos += 1;
+                g.curYPos += 1;
                 break;
             case KEY_LEFT:
-                curXPos -= 1;
+                g.curXPos -= 1;
                 break;
             case KEY_RIGHT:
-                curXPos += 1;
+                g.curXPos += 1;
                 break;
             case 'q':
-                delwin(win);
+                delwin(g.win);
                 endwin();
                 return 0;
         }
-        werase(win);
-        box(win, 0, 0);
-        mvwaddch(win, curYPos, curXPos, snake);
-        wrefresh(win);
-    }
 
+        // Border collision
+        if ((g.curYPos != 0) && (g.curYPos != (H + 1)) && (g.curXPos != 0) && (g.curXPos != (W + 1)))
+        {
+            // Continue
+            mvwaddch(g.win, oldY, oldX, ' ');
+            mvwaddch(g.win, g.curYPos, g.curXPos, g.snake);
+            wrefresh(g.win);
+        }
+        else
+        {
+            // Dead
+            if (deathScreen(&g))
+                break;
+            else
+                resetGame(&g);
+        }
+
+        // Check if snake ate apple
+        if ((g.curYPos == g.appleYPos) && (g.curXPos == g.appleXPos))
+        {
+            // Inc. score, delete apple, and place new apple
+            g.score += 1;
+            mvprintw(0, 0, "Score: %04d\n", g.score);
+            refresh();
+            printApple(&g);
+            
+        }
+    }
     endwin();
     return 0;
 }
 
+void resetGame(Game *g) {
+    werase(g->win);
+
+    g->score = 0;
+    mvprintw(0, 0, "Score: %04d\n", g->score);
+    refresh();
+
+    box(g->win, 0, 0);
+
+    g->curYPos = START_Y_POS;
+    g->curXPos = START_X_POS;
+
+    mvwaddch(g->win, g->curYPos, g->curXPos, g->snake);
+    printApple(g);
+    wrefresh(g->win);
+
+    return;
+}
+
+// Randomly print number of apples
+void printApple(Game *g) {
+    char apple = '@';
+
+    int minY = 1;
+    int maxY = H;
+    int minX = 1;
+    int maxX = W;
+
+    int ranY = rand() % (maxY - minY + 1) + minY; // minY to maxY
+    int ranX = rand() % (maxX - minX + 1) + minX; // minX to maxX
+    mvwaddch(g->win, ranY, ranX, apple);
+
+    g->appleYPos = ranY;
+    g->appleXPos = ranX;
+
+    return;
+}
+
 void welcomeScreen() {
+    // Terminal size
+    int rows, cols;
+    getmaxyx(stdscr, rows, cols);
+    box(stdscr, 0, 0);
+
     while (1) 
     {
-        mvprintw(0, 0, "SNAKE");
-        mvprintw(1, 0, "Press ENTER to begin!");
+        char title[] = "SNAKE";
+        int y = (rows/2) - 1;
+        int x = (cols - strlen(title)) / 2; // Centered, accounted for text length
+        attron(A_BOLD | A_STANDOUT);
+        mvprintw(y, x, "%s", title);
+
+        char begin[] = "Press ENTER to begin!";
+        y = (rows/2);
+        x = (cols - strlen(begin)) / 2; // Centered, accounted for text length
+        mvprintw(y, x, "%s", begin);
+        attroff(A_BOLD | A_STANDOUT);
+
         switch(getch())
         {
             case '\n': 
             case '\r': 
             case KEY_ENTER:
-                break;
+                return;
         }
-        return;
+    }
+
+}
+
+bool deathScreen(Game *g) {
+    // Terminal size
+    int rows, cols;
+    getmaxyx(stdscr, rows, cols);
+    box(stdscr, 0, 0);
+
+    while (1) 
+    {
+        char dead[] = "You Died :(";
+        int y = (rows/2) - 2;
+        int x = (cols - strlen(dead)) / 2; // Centered, accounted for text length
+        attron(A_BOLD | A_STANDOUT);
+        mvprintw(y, x, "%s", dead);
+
+        char scoreText[] = "Score: ";
+        y = (rows/2) - 1;
+        x = (cols - strlen(scoreText) - 4) / 2;
+        mvprintw(y, x, "%s%04d", scoreText, g->score);
+
+        char proceed[] = "Press ENTER to continue, or 'q' to quit.";
+        y = (rows/2);
+        x = (cols - strlen(proceed) - 4) / 2;
+        mvprintw(y, x, "%s", proceed);
+
+        attroff(A_BOLD | A_STANDOUT);
+
+        switch(getch())
+        {
+            case '\n': 
+            case '\r': 
+            case KEY_ENTER:
+                return false;
+            case 'q':
+                return true;
+        }
     }
 
 }
