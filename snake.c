@@ -59,15 +59,19 @@ int main () {
             switch (key) 
             {
                 case KEY_UP:
+                case 'w':
                     g.direction = 1;
                     break;
                 case KEY_DOWN:
+                case 's':
                     g.direction = 2;
                     break;
                 case KEY_LEFT:
+                case 'a':
                     g.direction = 3;
                     break;
                 case KEY_RIGHT:
+                case 'd':
                     g.direction = 4;
                     break;
                 case 'q':
@@ -124,7 +128,13 @@ int main () {
             printApple(&g);
             
         }
-        napms(60);
+
+        // Make vertical and horizontal speed the same
+        // (rows 2x taller than columns are wide)
+        if ((g.direction == 1) || (g.direction == 2))
+            napms(100);
+        else
+            napms(50);
     }
     endwin();
     return 0;
