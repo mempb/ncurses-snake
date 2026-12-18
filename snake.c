@@ -29,6 +29,7 @@ typedef struct {
     int head;
     int tail;
     int highScore;
+    int lastHigh;
     char hsPath[PATH_LEN];
 } Game;
 
@@ -53,7 +54,7 @@ int main (void) {
 
     Game g;
 
-    // High score file
+    // High score
     getHighScorePath(g.hsPath);
     createHighScoreFile(g.hsPath);
     loadHighScore(&g);
@@ -61,6 +62,13 @@ int main (void) {
     // Terminal size
     int rows, cols;
     getmaxyx(stdscr, rows, cols);
+
+    if (rows < H + 4 || cols < W + 2)
+    {
+        endwin();
+        printf("Terminal too small: need %dx%d, have %dx%d\n", W + 2, H + 4, cols, rows);
+        return 1;
+    }
 
     welcomeScreen();
     g.win = newwin(H + 2, W + 2, 2, (cols - (W + 2)) / 2);
@@ -73,6 +81,7 @@ int main (void) {
     gameLoop(&g);
 
     // End
+    delwin(g.win);
     endwin();
     return 0;
 }
@@ -114,8 +123,6 @@ void gameLoop(Game *g) {
                         g->direction = 4;
                     break;
                 case 'q':
-                    delwin(g->win);
-                    endwin();
                     return;
             }
         }
@@ -201,6 +208,7 @@ void resetGame(Game *g) {
     g->score = 0;
     g->length = 1;
     g->head = g->tail = 0;
+    g->lastHigh = g->highScore;
 
     g->bodyY[g->head] = START_Y_POS;
     g->bodyX[g->head] = START_X_POS;
@@ -221,23 +229,22 @@ void resetGame(Game *g) {
     return;
 }
 
-// Randomly print number of apples
+// Places an apple on a random empty cell
 void printApple(Game *g) {
     char apple = '@';
+    int ranY, ranX;
 
-    int minY = 1;
-    int maxY = H;
-    int minX = 1;
-    int maxX = W;
+    // Pick again until the cell isn't on the snake
+    do
+    {
+        ranY = rand() % H + 1;    // 1 to H
+        ranX = rand() % W + 1;    // 1 to W
+    } while (hitsBody(g, ranY, ranX, true));
 
-    int ranY = rand() % (maxY - minY + 1) + minY; // minY to maxY
-    int ranX = rand() % (maxX - minX + 1) + minX; // minX to maxX
     mvwaddch(g->win, ranY, ranX, apple);
 
     g->appleYPos = ranY;
     g->appleXPos = ranX;
-
-    return;
 }
 
 // True if (y, x) lands on a body segment.
@@ -382,6 +389,7 @@ bool deathScreen(Game *g) {
     // Terminal size
     int rows, cols;
     getmaxyx(stdscr, rows, cols);
+    erase();
     box(stdscr, 0, 0);
 
     while (1) 
@@ -392,20 +400,37 @@ bool deathScreen(Game *g) {
         attron(A_BOLD | A_STANDOUT);
         mvprintw(y, x, "%s", dead);
 
-        char scoreText[] = "Score: ";
+        char scoreText[32];
+        snprintf(scoreText, sizeof(scoreText), "Score: %04d", g->score);
         y = (rows/2) - 2;
-        x = (cols - strlen(scoreText) - 4) / 2;
-        mvprintw(y, x, "%s%04d", scoreText, g->score);
+        x = (cols - (int)strlen(scoreText)) / 2;
+        mvprintw(y, x, "%s", scoreText);
 
-        char highScoreText[] = "High Score: ";
+        char highScoreText[32];
+        snprintf(highScoreText, sizeof(highScoreText), "High Score: %04d", g->highScore);
         y = (rows/2) - 1;
-        x = (cols - strlen(highScoreText) - 4) / 2;
-        mvprintw(y, x, "%s%04d", highScoreText, g->highScore);
+        x = (cols - (int)strlen(highScoreText)) / 2;
+        mvprintw(y, x, "%s", highScoreText);
 
-        char proceed[] = "Press ENTER to continue, or 'q' to quit.";
-        y = (rows/2);
-        x = (cols - strlen(proceed) - 4) / 2;
-        mvprintw(y, x, "%s", proceed);
+        if (g->score > g->lastHigh)
+        {
+            char newHigh[] = "!!! New High Score !!!";
+            y = (rows/2) - 0;
+            x = (cols - strlen(newHigh)) / 2;
+            attron(A_BOLD | A_STANDOUT);
+            mvprintw(y, x, "%s", newHigh);
+
+            char proceed[] = "Press ENTER to continue, or 'q' to quit.";
+            y = (rows/2) + 1;
+            x = (cols - (int)strlen(proceed)) / 2;
+            mvprintw(y, x, "%s", proceed);
+        }
+        else{
+            char proceed[] = "Press ENTER to continue, or 'q' to quit.";
+            y = (rows/2);
+            x = (cols - (int)strlen(proceed)) / 2;
+            mvprintw(y, x, "%s", proceed);
+        }
 
         attroff(A_BOLD | A_STANDOUT);
 
