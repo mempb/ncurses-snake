@@ -8,7 +8,7 @@ Terminal Snake in C using ncurses.
 sudo apt update
 sudo apt install -y build-essential libncurses-dev
 ```
-### Windows (in UCRT64 terminal)
+### Windows (in MINGW UCRT64 terminal)
 ```bash
 pacman -S mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-ncurses
 ```
@@ -19,10 +19,10 @@ pacman -S mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-ncurses
 gcc snake.c -o snake -lncurses
 ./snake
 ```
-### Windows (in UCRT64 terminal)
+### Windows (in MINGW UCRT64 terminal)
 ```bash
 gcc snake.c -o snake.exe -I/ucrt64/include/ncursesw -lncursesw -static -DNCURSES_STATIC
 ./snake
 ```
 
-Arrow keys to move, `q` to quit.
+Arrow keys or WASD to move, `q` to quit.
