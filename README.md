@@ -26,7 +26,7 @@ pacman -S mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-ncurses
 
 ## Build & run
 
-**Linux: (WSL / Ubuntu)** 
+**Linux:** 
 
 ```sh
 gcc snake.c -o snake -lncurses
