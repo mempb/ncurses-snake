@@ -9,9 +9,10 @@ Arrow keys or WASD to move, `q` to quit.
 
 ## Deps 
 
-**Linux: (WSL / Ubuntu)** 
+**Linux:** 
 
 ```sh
+# Debian Based
 sudo apt update
 sudo apt install -y build-essential libncurses-dev
 ```
