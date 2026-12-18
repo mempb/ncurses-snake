@@ -12,12 +12,17 @@
 typedef struct {
     WINDOW *win;
     int score;
-    int curYPos;
-    int curXPos;
     char snake;
     int appleYPos;
     int appleXPos;
     int direction; // 1 = up, 2 = down, 3 = left, 4 = right
+
+    // Snake length additions
+    int bodyY[H * W];
+    int bodyX[H * W];
+    int length;
+    int head;
+    int tail;
 } Game;
 
 void resetGame(Game *g);
@@ -37,6 +42,7 @@ int main () {
     getmaxyx(stdscr, rows, cols);
 
     Game g;
+
     welcomeScreen();
     g.win = newwin(H + 2, W + 2, 1, (cols - (W + 2)) / 2);
     keypad(g.win, TRUE);
@@ -44,14 +50,14 @@ int main () {
     resetGame(&g);
     nodelay(g.win, TRUE);
 
-    int oldY = g.curYPos;
-    int oldX = g.curXPos;
-
     // Random start direction
     g.direction = rand() % (4 - 1 + 1) + 1; // 1 to 4
 
     while (1)
     {
+        int newY = g.bodyY[g.head];
+        int newX = g.bodyX[g.head];
+
         // Update direction
         int key = wgetch(g.win); 
         if (key != ERR) 
@@ -81,33 +87,49 @@ int main () {
             }
         }
 
-        oldY = g.curYPos;
-        oldX = g.curXPos;
-
         // Update position
         switch (g.direction) 
         {
             case 1:
-                g.curYPos -= 1;
+                newY -= 1;
                 break;
             case 2:
-                g.curYPos += 1;
+                newY += 1;
                 break;
             case 3:
-                g.curXPos -= 1;
+                newX -= 1;
                 break;
             case 4:
-                g.curXPos += 1;
+                newX += 1;
                 break;
         }
 
         // Border collision
-        if ((g.curYPos != 0) && (g.curYPos != (H + 1)) && (g.curXPos != 0) && (g.curXPos != (W + 1)))
+        if ((newY != 0) && (newY != (H + 1)) && (newX != 0) && (newX != (W + 1)))
         {
             // Continue
-            mvwaddch(g.win, oldY, oldX, ' ');
-            mvwaddch(g.win, g.curYPos, g.curXPos, g.snake);
-            wrefresh(g.win);
+            g.head = (g.head + 1) % (H * W);
+            g.bodyY[g.head] = newY;
+            g.bodyX[g.head] = newX;
+            mvwaddch(g.win, newY, newX, g.snake);
+
+            // Check if snake ate apple
+            if ((newY == g.appleYPos) && (newX == g.appleXPos))
+            {
+                // Inc. score and place new apple
+                g.score ++;
+                g.length ++;
+                mvprintw(0, 0, "Score: %04d\n", g.score);
+                refresh();
+                printApple(&g);
+                
+            }
+            else
+            {
+                mvwaddch(g.win, g.bodyY[g.tail], g.bodyX[g.tail], ' ');
+                g.tail = (g.tail + 1) % (H * W);
+            }
+            
         }
         else
         {
@@ -116,17 +138,6 @@ int main () {
                 break;
             else
                 resetGame(&g);
-        }
-
-        // Check if snake ate apple
-        if ((g.curYPos == g.appleYPos) && (g.curXPos == g.appleXPos))
-        {
-            // Inc. score and place new apple
-            g.score += 1;
-            mvprintw(0, 0, "Score: %04d\n", g.score);
-            refresh();
-            printApple(&g);
-            
         }
 
         // Make vertical and horizontal speed the same
@@ -140,19 +151,23 @@ int main () {
     return 0;
 }
 
+// Resets game at beginning or post-death
 void resetGame(Game *g) {
     werase(g->win);
 
     g->score = 0;
+    g->length = 1;
+    g->head = g->tail = 0;
+
+    g->bodyY[g->head] = START_Y_POS;
+    g->bodyX[g->head] = START_X_POS;
+
     mvprintw(0, 0, "Score: %04d\n", g->score);
     refresh();
 
     box(g->win, 0, 0);
 
-    g->curYPos = START_Y_POS;
-    g->curXPos = START_X_POS;
-
-    mvwaddch(g->win, g->curYPos, g->curXPos, g->snake);
+    mvwaddch(g->win, g->bodyY[g->head], g->bodyX[g->head], g->snake);
     printApple(g);
     wrefresh(g->win);
 
