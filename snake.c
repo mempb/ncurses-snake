@@ -204,6 +204,7 @@ void gameLoop(Game *g) {
 // Resets game at beginning or post-death
 void resetGame(Game *g) {
     werase(g->win);
+    erase();
 
     g->score = 0;
     g->length = 1;
