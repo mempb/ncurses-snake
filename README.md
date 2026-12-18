@@ -8,24 +8,33 @@ Arrow keys or WASD to move, `q` to quit.
 ![Gameplay](docs/gameplay.gif)
 
 ## Deps 
-#### (WSL / Ubuntu)
-```bash
+
+**Linux: (WSL / Ubuntu)** 
+
+```sh
 sudo apt update
 sudo apt install -y build-essential libncurses-dev
 ```
-#### Windows (in MSYS UCRT64 terminal)
-```bash
+
+**Windows:**
+
+```sh
+# in MSYS UCRT64 terminal
 pacman -S mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-ncurses
 ```
 
 ## Build & run
-#### (WSL / Ubuntu)
-```bash
+
+**Linux: (WSL / Ubuntu)** 
+
+```sh
 gcc snake.c -o snake -lncurses
 ./snake
 ```
-#### Windows
-```bash
+
+**Windows:**
+
+```sh
 # in MSYS UCRT64 terminal
 cd /c/pathToSnake.c
 gcc snake.c -o snake.exe -I/ucrt64/include/ncursesw -lncursesw -static -DNCURSES_STATIC
