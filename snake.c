@@ -27,6 +27,7 @@ typedef struct {
 
 void resetGame(Game *g);
 void printApple(Game *g);
+bool hitsBody(Game *g, int y, int x, bool ate);
 void welcomeScreen(void);
 bool deathScreen(Game *g);
 
@@ -58,7 +59,10 @@ int main () {
         int newY = g.bodyY[g.head];
         int newX = g.bodyX[g.head];
 
+        int oldDirection = g.direction;
+
         // Update direction
+        // Only if last dir not opposite of new dir
         int key = wgetch(g.win); 
         if (key != ERR) 
         {
@@ -66,19 +70,23 @@ int main () {
             {
                 case KEY_UP:
                 case 'w':
-                    g.direction = 1;
+                    if (oldDirection != 2)
+                        g.direction = 1;
                     break;
                 case KEY_DOWN:
                 case 's':
-                    g.direction = 2;
+                    if (oldDirection != 1)
+                        g.direction = 2;
                     break;
                 case KEY_LEFT:
                 case 'a':
-                    g.direction = 3;
+                    if (oldDirection != 4)
+                        g.direction = 3;
                     break;
                 case KEY_RIGHT:
                 case 'd':
-                    g.direction = 4;
+                    if (oldDirection != 3)
+                        g.direction = 4;
                     break;
                 case 'q':
                     delwin(g.win);
@@ -104,8 +112,13 @@ int main () {
                 break;
         }
 
-        // Border collision
-        if ((newY != 0) && (newY != (H + 1)) && (newX != 0) && (newX != (W + 1)))
+        // Border collision, body collision, and apple checking
+        // If new postion != border && body, continue
+        bool ateApple = (newY == g.appleYPos) && (newX == g.appleXPos);
+        bool isBorder = (newY == 0) || (newY == (H + 1)) || (newX == 0) || (newX == (W + 1));
+        bool isBody   = hitsBody(&g, newY, newX, ateApple);
+
+        if (!isBorder && !isBody)
         {
             // Continue
             g.head = (g.head + 1) % (H * W);
@@ -114,7 +127,7 @@ int main () {
             mvwaddch(g.win, newY, newX, g.snake);
 
             // Check if snake ate apple
-            if ((newY == g.appleYPos) && (newX == g.appleXPos))
+            if (ateApple)
             {
                 // Inc. score and place new apple
                 g.score ++;
@@ -129,7 +142,8 @@ int main () {
                 mvwaddch(g.win, g.bodyY[g.tail], g.bodyX[g.tail], ' ');
                 g.tail = (g.tail + 1) % (H * W);
             }
-            
+
+            wrefresh(g.win);
         }
         else
         {
@@ -191,6 +205,33 @@ void printApple(Game *g) {
     g->appleXPos = ranX;
 
     return;
+}
+
+// True if (y, x) lands on a body segment.
+// If not eating, the tail moves away this tick, so skip it.
+bool hitsBody(Game *g, int y, int x, bool ate) {
+    int i;
+    int count;
+
+    if (ate) 
+    {
+        i = g->tail;                      // tail stays, so check it
+        count = g->length;
+    } 
+    else 
+    {
+        i = (g->tail + 1) % (H * W);      // tail moves away, so skip it
+        count = g->length - 1;
+    }
+
+    for (int n = 0; n < count; n++) 
+    {
+        if (g->bodyY[i] == y && g->bodyX[i] == x)
+            return true;
+        i = (i + 1) % (H * W);
+    }
+
+    return false;
 }
 
 void welcomeScreen() {
@@ -260,5 +301,4 @@ bool deathScreen(Game *g) {
                 return true;
         }
     }
-
 }
