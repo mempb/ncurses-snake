@@ -2,6 +2,11 @@
 
 Terminal Snake in C using ncurses.
 
+## Gameplay
+Arrow keys or WASD to move, `q` to quit.
+
+![Gameplay](docs/gameplay.gif)
+
 ## Deps 
 #### (WSL / Ubuntu)
 ```bash
@@ -28,6 +33,3 @@ gcc snake.c -o snake.exe -I/ucrt64/include/ncursesw -lncursesw -static -DNCURSES
 # in Windows terminal
 ./snake
 ```
-
-## Gameplay
-Arrow keys or WASD to move, `q` to quit.
